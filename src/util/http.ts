@@ -1,4 +1,30 @@
 import axios from 'axios';
+import * as https from 'https';
+import * as fs from 'fs';
+
+// Carga opcional del certificado raíz del sistema
+let ca: Buffer | undefined;
+let rejectUnauthorized = true;
+
+try {
+  const caPath = '/etc/ssl/certs/ca-certificates.crt';
+  if (fs.existsSync(caPath)) {
+    ca = fs.readFileSync(caPath);
+  }
+} catch (err) {
+  // tslint:disable-next-line:no-console
+  console.warn('⚠️ No se pudo cargar el bundle de certificados:', err);
+}
+
+if (process.env.ALLOW_INSECURE_SSL === 'true') {
+  rejectUnauthorized = false;
+  ca = undefined;
+}
+
+const httpsAgent = new https.Agent({
+  rejectUnauthorized,
+  ca,
+});
 
 /**
  * Call a GET http request
@@ -17,6 +43,7 @@ export const GET = async (
   return axios.get(url, {
     headers,
     signal,
+    httpsAgent,
   });
 };
 
@@ -39,6 +66,7 @@ export const POST = async (
   return axios.post(url, body, {
     headers,
     signal,
+    httpsAgent,
   });
 };
 
@@ -61,6 +89,7 @@ export const PUT = async (
   return axios.put(url, body, {
     headers,
     signal,
+    httpsAgent,
   });
 };
 
@@ -84,5 +113,6 @@ export const DELETE = async (
     headers,
     data: body,
     signal,
+    httpsAgent,
   });
 };
